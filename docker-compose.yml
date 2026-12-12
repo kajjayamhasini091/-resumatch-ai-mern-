@@ -1,0 +1,33 @@
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_USER: resumatch
+      POSTGRES_PASSWORD: resumatch_dev_password
+      POSTGRES_DB: resumatch
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./docs/postgres_pgvector_schema.sql:/docker-entrypoint-initdb.d/01_schema.sql:ro
+
+  backend:
+    build: ./backend
+    environment:
+      DATABASE_URL: postgresql+psycopg://resumatch:resumatch_dev_password@db:5432/resumatch
+      OLLAMA_BASE_URL: http://host.docker.internal:11434
+      SECRET_KEY: change-me-in-production
+    ports:
+      - "8000:8000"
+    depends_on:
+      - db
+
+  frontend:
+    build: ./frontend
+    ports:
+      - "5173:5173"
+    depends_on:
+      - backend
+
+volumes:
+  pgdata:
